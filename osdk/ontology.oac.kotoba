@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-mmr
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.myanmarmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-mmr")
+  (:iri-base "https://itonami.cloud/ns/myanmar-market-entry-compliance#")
+
+  (class :myanmar-market-entry-compliance/CompanyRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/companyName :myanmar-market-entry-compliance/registrationDate :myanmar-market-entry-compliance/companyType :myanmar-market-entry-compliance/paidUpCapital :myanmar-market-entry-compliance/isActive])
+    (:invariant "All market-entry artifacts must be traceable to a verified statutory provision and an active regulatory authority before publication.")
+    (:meaning "governor"))
+
+  (class :myanmar-market-entry-compliance/InvestmentPermit
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/permitNumber :myanmar-market-entry-compliance/issuedDate :myanmar-market-entry-compliance/expiryDate :myanmar-market-entry-compliance/investmentAmount :myanmar-market-entry-compliance/sectorCode])
+    (:invariant "A filing that claims the wrong Annual Return status for its own declared filing date relative to DICA's 28-day late-fee grace window must be")
+    (:meaning "validation-gate"))
+
+  (class :myanmar-market-entry-compliance/AnnualReturnFiling
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/filingDate :myanmar-market-entry-compliance/dueDate :myanmar-market-entry-compliance/isLate :myanmar-market-entry-compliance/lateFeeAmount :myanmar-market-entry-compliance/complianceStatus])
+    (:invariant "Every statutory provision record must carry a verified effectiveDate and a non-empty summaryText; omission is preferred over fabrication.")
+    (:meaning "fact-catalog"))
+
+  (class :myanmar-market-entry-compliance/StatutoryProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/provisionNumber :myanmar-market-entry-compliance/statuteName :myanmar-market-entry-compliance/effectiveDate :myanmar-market-entry-compliance/isAmended :myanmar-market-entry-compliance/summaryText])
+    (:invariant "All company registration and investment permit records must be stored with immutable entityId keys and append-only audit history.")
+    (:meaning "persistence-layer"))
+
+  (class :myanmar-market-entry-compliance/ComplianceGate
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/gateName :myanmar-market-entry-compliance/graceWindowDays :myanmar-market-entry-compliance/isActive :myanmar-market-entry-compliance/lastEvaluatedAt :myanmar-market-entry-compliance/passRate])
+    (:invariant "Each market-entry artifact must progress through defined phases (draft, submitted, approved, active, expired) with no backward transitions w")
+    (:meaning "lifecycle-tracker"))
+
+  (class :myanmar-market-entry-compliance/RegulatoryAuthority
+    (:extends [:kotoba/Resource])
+    (:implements [:myanmar-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :myanmar-market-entry-compliance/entityId)
+    (:required [:myanmar-market-entry-compliance/entityId :myanmar-market-entry-compliance/authorityName :myanmar-market-entry-compliance/parentMinistry :myanmar-market-entry-compliance/establishedYear :myanmar-market-entry-compliance/jurisdictionScope :myanmar-market-entry-compliance/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A Myanmar government body with market-entry oversight authority, such as DICA or MIC."))
+
+  (relation :myanmar-market-entry-compliance/companyRegistrationHasFiling
+    (:from :myanmar-market-entry-compliance/CompanyRegistration)
+    (:to :myanmar-market-entry-compliance/AnnualReturnFiling)
+    (:foreign-key :myanmar-market-entry-compliance/entityId))
+
+  (relation :myanmar-market-entry-compliance/companyRegistrationHoldsPermit
+    (:from :myanmar-market-entry-compliance/CompanyRegistration)
+    (:to :myanmar-market-entry-compliance/InvestmentPermit)
+    (:foreign-key :myanmar-market-entry-compliance/entityId))
+
+  (relation :myanmar-market-entry-compliance/complianceGateEvaluatesFiling
+    (:from :myanmar-market-entry-compliance/ComplianceGate)
+    (:to :myanmar-market-entry-compliance/AnnualReturnFiling)
+    (:foreign-key :myanmar-market-entry-compliance/entityId))
+
+  (relation :myanmar-market-entry-compliance/regulatoryAuthorityOverseesRegistration
+    (:from :myanmar-market-entry-compliance/RegulatoryAuthority)
+    (:to :myanmar-market-entry-compliance/CompanyRegistration)
+    (:foreign-key :myanmar-market-entry-compliance/entityId))
+
+  (relation :myanmar-market-entry-compliance/statutoryProvisionGovernsGate
+    (:from :myanmar-market-entry-compliance/StatutoryProvision)
+    (:to :myanmar-market-entry-compliance/ComplianceGate)
+    (:foreign-key :myanmar-market-entry-compliance/entityId))
+
+  (action :myanmar-market-entry-compliance/register-company
+    (:target :myanmar-market-entry-compliance/CompanyRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new company registration record in the ontology, validating required fields against DICA registration requirements."))
+
+  (action :myanmar-market-entry-compliance/file-annual-return
+    (:target :myanmar-market-entry-compliance/AnnualReturnFiling)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a new Annual Return filing and trigger the compliance gate evaluation against the 28-day late-fee grace window."))
+
+  (action :myanmar-market-entry-compliance/evaluate-compliance-gate
+    (:target :myanmar-market-entry-compliance/ComplianceGate)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Run the compliance gate logic against all pending Annual Return filings linked to the gate, updating pass/fail status."))
+
+  (action :myanmar-market-entry-compliance/issue-investment-permit
+    (:target :myanmar-market-entry-compliance/InvestmentPermit)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new MIC investment permit record linked to a company registration, setting expiry and sector classification."))
+
+  (action :myanmar-market-entry-compliance/catalog-statutory-provision
+    (:target :myanmar-market-entry-compliance/StatutoryProvision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Add or update a statutory provision record from the Myanmar Companies Law 2017 or related investment legislation."))
+
+)

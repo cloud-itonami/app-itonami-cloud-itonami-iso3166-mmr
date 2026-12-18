@@ -1,22 +1,16 @@
-export {
-  catalogStatutoryProvision,
-  evaluateComplianceGate,
-  fileAnnualReturn,
-  issueInvestmentPermit,
-  registerCompany,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  AnnualReturnFiling,
-  CompanyRegistration,
-  ComplianceGate,
-  InvestmentPermit,
-  RegulatoryAuthority,
-  StatutoryProvision,
+  RepositoryAnchor,
+  Iso3166MmrConceptNode,
+  Iso3166MmrCrosswalkEdge,
+  Iso3166MmrReceipt,
+  Iso3166MmrSchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
